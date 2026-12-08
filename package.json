@@ -2,14 +2,12 @@
   "name": "savannahdevopsengineerassesment",
   "version": "1.0.0",
   "description": "",
-  
   "type": "module",
-"main": "src/index.js",
+  "main": "src/index.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
-"dev": "node --watch --env-file-if-exists=.env src/index.js",
-"test": "node --test"
-    
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -23,6 +21,11 @@
   },
   "homepage": "https://github.com/Alberto10979/savannahdevopsengineerassesment#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
   }
 }
