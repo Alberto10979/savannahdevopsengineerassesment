@@ -79,6 +79,8 @@ with `COMPOSE_PROJECT_NAME=acquisitions-fresh ./scripts/dev.sh`.
 
 ## Production routing
 
+For the EC2 release workflow, use the [manual deployment guide](deploy/README.md).
+
 Use `scripts/prod.sh` to load `.env.production` and combine `compose.yaml`
 with `docker-compose.production.yaml`. This starts the production project
 without the development proxy. The projects have separate database volumes
