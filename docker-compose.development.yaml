@@ -1,3 +1,5 @@
+name: savannah-development
+
 services:
   web:
     volumes:

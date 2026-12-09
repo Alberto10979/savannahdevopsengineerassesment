@@ -2,28 +2,27 @@
 
 ## Run the full stack locally
 
-From the repository root, create a Compose env file for this stack and edit
-`POSTGRES_PASSWORD` before the first startup.
+Use `scripts/dev.sh` to build and start the development stack. It loads
+`.env.development` and combines `compose.yaml` with
+`docker-compose.development.yaml` to enable the local Nginx proxy.
+
+If the env file is missing on a fresh checkout, create it from the example
+and set a password before the first startup. Use `.env.production` for the
+production stack.
 
 ```sh
-cp -n .env.compose.example .env.compose
-chmod 600 .env.compose
+cp -n .env.compose.example .env.development
+chmod 600 .env.development
 ```
 
-The copy command preserves an existing file. Keep the password single-quoted
-to preserve literal characters such as `$`. Git ignores `.env.compose`.
-
-Use the following shell function to select the env file and enable the
-Compose-only Nginx proxy. Run the remaining local commands in the same shell.
+Git ignores both env files. Keep passwords single-quoted if they include
+literal characters such as `$`. Both scripts accept Compose subcommands.
+With no arguments, they run `up --build -d`.
 
 ```sh
-dc() {
-  docker compose --env-file .env.compose -f compose.yaml -f compose.local.yaml "$@"
-}
-
-dc up --build -d
-dc ps -a
-dc logs migrate
+npm run docker:dev
+./scripts/dev.sh ps -a
+./scripts/dev.sh logs migrate
 ```
 
 On a fresh start, PostgreSQL initializes an empty named volume. Compose waits
@@ -45,7 +44,7 @@ The schema starts empty. Run the seed once per empty database to add the demo
 rows, then open http://127.0.0.1:8080/.
 
 ```sh
-dc exec -T api node src/db/seed.js
+./scripts/dev.sh exec -T api node src/db/seed.js
 curl -fsS http://127.0.0.1:3000/api/acquisitions
 curl -fsS http://127.0.0.1:8080/api/acquisitions
 ```
@@ -66,7 +65,7 @@ and compare the response after PostgreSQL comes back.
   snapshots=$(mktemp -d)
   trap 'rm -f "$snapshots/before" "$snapshots/after"; rmdir "$snapshots"' EXIT
   curl -fsS http://127.0.0.1:8080/api/acquisitions > "$snapshots/before"
-  dc restart db api web
+  ./scripts/dev.sh restart db api web
   curl -fsS --retry 12 --retry-all-errors --retry-delay 1 \
     http://127.0.0.1:8080/api/acquisitions > "$snapshots/after"
   diff -u "$snapshots/before" "$snapshots/after"
@@ -74,19 +73,27 @@ and compare the response after PostgreSQL comes back.
 ```
 
 No diff means the same rows survived the restart. The named volume also
-survives `dc down`. To test a fresh empty database while keeping existing
-data, use a new project name, for example `dc -p acquisitions-fresh up --build -d`
-after stopping the current stack with `dc down`.
+survives `./scripts/dev.sh down`. To test a fresh empty database while keeping existing
+data, stop the current stack with `./scripts/dev.sh down`, then start a new project
+with `COMPOSE_PROJECT_NAME=acquisitions-fresh ./scripts/dev.sh`.
 
 ## Production routing
 
-Start the base Compose file with the deployment's env file and omit the local
-override. The web container serves the React build on `127.0.0.1:8080`,
-and Express listens on `127.0.0.1:3000`.
+Use `scripts/prod.sh` to load `.env.production` and combine `compose.yaml`
+with `docker-compose.production.yaml`. This starts the production project
+without the development proxy. The projects have separate database volumes
+and share the same published ports, so stop one before starting the other.
+On the deployment host, create `.env.production` from the example if needed
+and set its password before startup.
 
 ```sh
-docker compose --env-file .env.compose -f compose.yaml up --build -d
+./scripts/dev.sh down   # If development is running on this host
+npm run docker:prod
+./scripts/prod.sh ps -a
 ```
+
+The web container serves React on `127.0.0.1:8080`, and the API is published
+on `127.0.0.1:3000`.
 
 Inside the public site's Nginx server block on the host, use these locations.
 Configure the server name and TLS for the public site on that host.

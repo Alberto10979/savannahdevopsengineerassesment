@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "docker:dev": "sh ./scripts/dev.sh",
+    "docker:prod": "sh ./scripts/prod.sh"
   },
   "repository": {
     "type": "git",
