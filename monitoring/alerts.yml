@@ -1,0 +1,11 @@
+groups:
+  - name: acquisitions-availability
+    rules:
+      - alert: AcquisitionsReadinessDown
+        expr: probe_success{job="acquisitions-http", endpoint="ready"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Acquisitions readiness probe is failing
+          description: Nginx did not return HTTP 200 for /ready for two minutes.

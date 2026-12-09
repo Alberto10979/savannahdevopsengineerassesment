@@ -3,7 +3,8 @@
 Prometheus and Blackbox Exporter are self-hosted processes on the existing
 Ubuntu EC2 instance. They require no Prometheus account. They run in a
 separate Compose project named `savannah-monitoring`, independently of the
-production application stack.
+production application stack. See the [availability alert guide](ALERTING.md)
+for the Alertmanager and webhook services included in the current stack.
 
 | Service | Pinned image | Configuration and storage |
 | --- | --- | --- |
@@ -20,6 +21,7 @@ server=ubuntu@13.49.60.234
 key="$HOME/Downloads/savannah-ec2.pem"
 ssh -i "$key" "$server" 'mkdir -p ~/savannah-monitoring'
 scp -i "$key" monitoring/compose.yaml monitoring/prometheus.yml monitoring/blackbox.yml \
+  monitoring/alerts.yml monitoring/alertmanager.yml.example monitoring/webhook.mjs \
   "$server:savannah-monitoring/"
 ssh -i "$key" "$server"
 ```
@@ -30,7 +32,14 @@ On EC2, put the deployment files in `/opt/acquisitions/monitoring`:
 sudo install -d -o root -g root -m 0755 /opt/acquisitions/monitoring
 sudo install -o root -g root -m 0644 \
   ~/savannah-monitoring/compose.yaml ~/savannah-monitoring/prometheus.yml \
-  ~/savannah-monitoring/blackbox.yml /opt/acquisitions/monitoring/
+  ~/savannah-monitoring/blackbox.yml ~/savannah-monitoring/alerts.yml \
+  ~/savannah-monitoring/alertmanager.yml.example ~/savannah-monitoring/webhook.mjs \
+  /opt/acquisitions/monitoring/
+if ! sudo test -e /opt/acquisitions/monitoring/alertmanager.yml; then
+  sudo install -o root -g root -m 0644 \
+    /opt/acquisitions/monitoring/alertmanager.yml.example \
+    /opt/acquisitions/monitoring/alertmanager.yml
+fi
 mon() { sudo docker compose -f /opt/acquisitions/monitoring/compose.yaml "$@"; }
 ```
 
@@ -43,12 +52,18 @@ mon run --rm --no-deps --entrypoint /bin/promtool \
   prometheus check config /etc/prometheus/prometheus.yml
 mon run --rm --no-deps blackbox \
   --config.file=/etc/blackbox_exporter/config.yml --config.check
+mon run --rm --no-deps --entrypoint /bin/promtool \
+  prometheus check rules /etc/prometheus/alerts.yml
+mon run --rm --no-deps --entrypoint /bin/amtool \
+  alertmanager check-config /etc/alertmanager/alertmanager.yml
 mon up -d
 mon ps
 ```
 
 After editing mounted configuration files, validate them again and restart
-the affected services with `mon restart prometheus blackbox`.
+the affected service. For example, `mon restart prometheus` reloads the
+scrape and rule configuration, and `mon restart alertmanager` reloads the
+receiver configuration.
 Use `mon down` to stop the monitoring stack while preserving
 its stored data. Keep the production Compose project running.
 
@@ -107,8 +122,9 @@ the VM and the monitor together.
 
 ## Verify the interfaces are private
 
-On the VM, `mon ps` should show only
-`127.0.0.1:9090->9090/tcp` as a monitoring port binding. Blackbox Exporter
+On the VM, `mon ps` should show the
+Prometheus binding as `127.0.0.1:9090->9090/tcp`. The
+Alertmanager binding is also loopback-only at `127.0.0.1:9093`. Blackbox Exporter
 port 9115 stays on the monitoring network. Keep both ports out of the EC2
 security group's public inbound rules. From a machine outside the VM:
 
