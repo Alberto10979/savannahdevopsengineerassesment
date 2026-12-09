@@ -1,4 +1,5 @@
 import express from 'express';
+import { acquisitionRouter } from './routes/acquisition.routes.js';
 
 export const app = express();
 
@@ -11,3 +12,5 @@ app.get('/health', (_request, response) => {
 app.get('/api', (_request, response) => {
   response.status(200).json({ message: 'Acquisitions API' });
 });
+
+app.use('/api/acquisitions', acquisitionRouter);
