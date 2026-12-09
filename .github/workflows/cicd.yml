@@ -27,22 +27,28 @@ jobs:
             package-lock.json
             frontend/package-lock.json
       - run: npm ci
-      - name: Run API integration tests
+      - name: Run API integration tests with a temporary .env file
         run: |
           set -euo pipefail
-          db_password=$(openssl rand -hex 32)
-          printf '::add-mask::%s\n' "$db_password"
-          db_container=$(POSTGRES_PASSWORD="$db_password" docker run --detach --rm \
-            --publish 127.0.0.1::5432 --env POSTGRES_DB=acquisitions \
-            --env POSTGRES_USER=acquisitions --env POSTGRES_PASSWORD postgres:17)
+          db_env=$(mktemp --suffix=.env "$RUNNER_TEMP/acquisitions-db.XXXXXX")
+          db_container=
           api_pid=
           cleanup() {
             if [[ -n "$api_pid" ]]; then
               kill "$api_pid" 2>/dev/null || true
             fi
-            docker stop "$db_container" >/dev/null
+            if [[ -n "$db_container" ]]; then
+              docker stop "$db_container" >/dev/null || true
+            fi
+            rm -f -- "$db_env"
           }
           trap cleanup EXIT
+          db_password=$(openssl rand -hex 32)
+          printf '::add-mask::%s\n' "$db_password"
+          printf 'POSTGRES_DB=acquisitions\nPOSTGRES_USER=acquisitions\nPOSTGRES_PASSWORD=%s\n' \
+            "$db_password" > "$db_env"
+          db_container=$(docker run --detach --rm --publish 127.0.0.1::5432 \
+            --env-file "$db_env" postgres:17)
           timeout 60s bash -c '
             until docker exec "$1" pg_isready -q -h 127.0.0.1 -U acquisitions -d acquisitions; do
               sleep 1

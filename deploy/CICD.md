@@ -6,8 +6,9 @@ The manual **Run workflow** option can rerun deployment for `development`
 once GitHub has the workflow on the repository's default branch.
 
 CI runs the existing migration, seed, and API tests against a temporary
-PostgreSQL 17 container on the runner. Each run generates its own database
-password and masks it in the job logs. CI also lints and builds the frontend.
+PostgreSQL 17 container on the runner. Each run generates a database password,
+masks it in the job logs, and passes it to Docker through a temporary
+`.env` file. The file is removed after the tests. CI also lints and builds the frontend.
 The deployment job builds both `linux/amd64` Docker images and packages them with the EC2
 Compose file and creates a SHA-256 checksum. It uploads the bundle to
 `s3://savannah-task4-9880b8dc3448/releases/<commit>-<run>-<attempt>/release.tgz`.
