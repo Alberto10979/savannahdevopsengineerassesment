@@ -1,23 +1,59 @@
+x-api-image: &api-image
+  image: savannah-api:local
+  build: .
+
+x-pg-client: &pg-client
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in the Compose env file}
+  PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER in the Compose env file}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Compose env file}
+
 services:
-  postgres:
-    image: postgres:17
-    container_name: savannah-postgres
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  web:
+    image: savannah-web:local
+    build: ./frontend
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_started
+
+  api:
+    <<: *api-image
+    environment:
+      <<: *pg-client
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    <<: *api-image
+    command: ["node", "src/db/migrate.js"]
+    environment: *pg-client
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in the Compose env file}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the Compose env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Compose env file}
     volumes:
-      - savannah-postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 12
 
 volumes:
-  savannah-postgres-data:
+  postgres-data:

@@ -7,27 +7,22 @@ releases. This project was checked with Node.js 22.22.1.
 
 ## Local startup
 
-Run each block from the repository root in a separate terminal. The root
-`.env` must define `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and
-`DATABASE_URL` for the Compose database on `127.0.0.1:5433`.
+For the full stack in Docker, follow the [repository README](../README.md).
+For native API and Vite development, start a PostgreSQL instance reachable
+from the host and set `DATABASE_URL` in the repository root `.env`.
+Run each block below from the repository root in a separate terminal.
 
-### Terminal 1 · PostgreSQL
-
-```sh
-docker compose up -d --wait postgres
-```
-
-### Terminal 2 · API
+### Terminal 1 · API
 
 ```sh
 npm ci
-node --env-file=.env ./node_modules/drizzle-kit/bin.cjs migrate
+node --env-file=.env src/db/migrate.js
 # Run once against a fresh database to add the sample rows.
 node --env-file=.env src/db/seed.js
 PORT=3000 npm start
 ```
 
-### Terminal 3 · Vite
+### Terminal 2 · Vite
 
 ```sh
 cd frontend

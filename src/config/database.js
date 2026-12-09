@@ -3,12 +3,24 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error('DATABASE_URL is required');
+const { DATABASE_URL, PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD } = process.env;
+
+if (!DATABASE_URL && !(PGHOST && PGPORT && PGDATABASE && PGUSER && PGPASSWORD)) {
+  throw new Error('Set DATABASE_URL or PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD');
 }
 
+const connection = DATABASE_URL
+  ? { connectionString: DATABASE_URL }
+  : {
+      host: PGHOST,
+      port: Number(PGPORT),
+      database: PGDATABASE,
+      user: PGUSER,
+      password: PGPASSWORD,
+    };
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  ...connection,
   connectionTimeoutMillis: 3000,
   idleTimeoutMillis: 10000,
   max: 10,
