@@ -53,7 +53,13 @@ runs the script as root and the AWS CLI uses the existing EC2 instance role.
 The agent on this host was previously verified at version `3.3.4793.0`.
 
 The deployment role trusts only the repository's `development` branch via
-GitHub OIDC. It can publish to `releases/` and invoke
+GitHub OIDC. This repository uses GitHub's immutable subject format, so
+`github_repository_subject` includes both the owner ID and repository ID.
+If STS denies `AssumeRoleWithWebIdentity`, compare the GitHub repository's
+subject format and branch with the IAM trust policy.
+[GitHub OIDC subject formats](https://docs.github.com/en/actions/reference/security/oidc)
+
+The deployment role can publish to `releases/` and invoke
 `SavannahAcquisitionsDeploy` on the specific EC2 instance. It can read command
 status. The EC2 role reads release objects from S3 and provides the agent's
 SSM permissions. There are no AWS access keys, SSH keys, or database passwords
