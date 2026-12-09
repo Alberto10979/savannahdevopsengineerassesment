@@ -1,4 +1,4 @@
-name: Acquisitions CI/CD
+name: Savannah Acquisitions — Test, Build, and Deploy to EC2
 
 on:
   pull_request:
@@ -15,20 +15,6 @@ jobs:
     name: Test API and build frontend
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_DB: acquisitions
-          POSTGRES_USER: acquisitions
-          POSTGRES_PASSWORD: ci-password
-        ports:
-          - 5432/tcp
-        options: >-
-          --health-cmd "pg_isready -U acquisitions -d acquisitions"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -42,15 +28,32 @@ jobs:
             frontend/package-lock.json
       - run: npm ci
       - name: Run API integration tests
-        env:
-          DATABASE_URL: postgresql://acquisitions:ci-password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/acquisitions
         run: |
           set -euo pipefail
+          db_password=$(openssl rand -hex 32)
+          printf '::add-mask::%s\n' "$db_password"
+          db_container=$(POSTGRES_PASSWORD="$db_password" docker run --detach --rm \
+            --publish 127.0.0.1::5432 --env POSTGRES_DB=acquisitions \
+            --env POSTGRES_USER=acquisitions --env POSTGRES_PASSWORD postgres:17)
+          api_pid=
+          cleanup() {
+            if [[ -n "$api_pid" ]]; then
+              kill "$api_pid" 2>/dev/null || true
+            fi
+            docker stop "$db_container" >/dev/null
+          }
+          trap cleanup EXIT
+          timeout 60s bash -c '
+            until docker exec "$1" pg_isready -q -h 127.0.0.1 -U acquisitions -d acquisitions; do
+              sleep 1
+            done
+          ' _ "$db_container"
+          db_address=$(docker port "$db_container" 5432/tcp)
+          export DATABASE_URL="postgresql://acquisitions:$db_password@$db_address/acquisitions"
           node src/db/migrate.js
           node src/db/seed.js
           node src/index.js > "$RUNNER_TEMP/api.log" 2>&1 &
           api_pid=$!
-          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
           if ! curl -fsS --retry 15 --retry-delay 1 --retry-all-errors --max-time 5 http://127.0.0.1:3000/ready; then
             cat "$RUNNER_TEMP/api.log"
             exit 1
