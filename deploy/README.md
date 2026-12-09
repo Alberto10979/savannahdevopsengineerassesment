@@ -1,5 +1,7 @@
 # Task 6 — Manual production deployment
 
+For automated releases, see the [CI/CD guide](CICD.md).
+
 This deployment uses the Task 3 EC2 host and its Elastic IP,
 `13.49.60.234`. Host Nginx serves the public HTTP origin. The web and API
 containers publish ports 8080 and 3000 on loopback. PostgreSQL is reachable
