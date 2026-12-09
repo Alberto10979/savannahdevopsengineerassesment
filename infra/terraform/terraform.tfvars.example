@@ -1,0 +1,56 @@
+aws_profile            = "savannah" # Use null only when running inside an authenticated CloudShell.
+aws_region             = "eu-north-1"
+aws_account_id         = "000000000000"
+allowed_ssh_cidr       = "203.0.113.10/32"
+releases_bucket        = "replace-with-your-task-4-bucket"
+enable_instance_access = false
+
+network = {
+  vpc_id               = "vpc-REPLACE"
+  vpc_cidr             = "172.31.0.0/16"
+  vpc_dns_support      = true
+  vpc_dns_hostnames    = true
+  subnet_id            = "subnet-REPLACE"
+  subnet_cidr          = "REPLACE"
+  availability_zone    = "eu-north-1b"
+  map_public_ip        = true
+  internet_gateway_id  = "igw-REPLACE"
+  route_table_id       = "rtb-REPLACE"
+  explicit_association = false # True only if this subnet has a direct route-table association.
+  security_group_id    = "sg-REPLACE"
+  security_group_name  = "default"
+  security_group_desc  = "default VPC security group"
+  self_ingress         = true
+  ssh_description      = ""
+  http_description     = ""
+}
+
+instance = {
+  id                         = "i-REPLACE"
+  ami                        = "ami-REPLACE"
+  type                       = "t3.micro"
+  key_name                   = "savannah-ec2"
+  private_ip                 = "REPLACE"
+  associate_public_ip        = true
+  security_group_ids         = ["sg-REPLACE"] # Every security group currently attached to the instance.
+  monitoring                 = false
+  ebs_optimized              = true
+  source_dest_check          = true
+  http_endpoint              = "enabled"
+  http_tokens                = "required"
+  http_put_response_hops     = 2
+  instance_metadata_tags     = "disabled"
+  root_volume_type           = "gp3"
+  root_volume_size           = 8
+  root_volume_iops           = 3000
+  root_volume_throughput     = 125
+  root_volume_encrypted      = false
+  root_delete_on_termination = true
+  # root_volume_kms_key_id   = "arn:aws:kms:..." # Set if the live volume uses a KMS key.
+}
+
+address = {
+  allocation_id  = "eipalloc-REPLACE"
+  association_id = "eipassoc-REPLACE"
+  public_ip      = "203.0.113.20"
+}
