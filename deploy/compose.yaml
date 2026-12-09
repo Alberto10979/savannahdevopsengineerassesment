@@ -1,0 +1,71 @@
+name: savannah-production
+
+x-api-image: &api-image
+  image: ${API_IMAGE:?Set API_IMAGE in release.env}
+  pull_policy: never
+
+x-pg-client: &pg-client
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in app.env}
+  PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER in app.env}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in app.env}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in app.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in app.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in app.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *api-image
+    command: ["node", "src/db/migrate.js"]
+    environment: *pg-client
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api-image
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *pg-client
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE in release.env}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+    name: savannah-production_postgres-data
