@@ -1,0 +1,66 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #152d29;
+  background: #f2f6f4;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.table-container,
+p {
+  border: 1px solid #ccdcd5;
+  border-radius: 0.75rem;
+  background: white;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td,
+p {
+  padding: 0.875rem 1.125rem;
+}
+
+thead {
+  background: #e2eee8;
+}
+
+tbody tr + tr {
+  border-top: 1px solid #e2eee8;
+}
+
+.acquisition-status {
+  text-transform: capitalize;
+}
+
+time {
+  white-space: nowrap;
+}
+
+[role='alert'] {
+  border-color: #e2a89f;
+  color: #852b1e;
+}
