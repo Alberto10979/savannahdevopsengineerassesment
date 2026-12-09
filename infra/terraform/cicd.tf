@@ -1,7 +1,7 @@
-variable "github_repository" {
-  description = "Exact GitHub owner/repository allowed to deploy from development."
+variable "github_repository_subject" {
+  description = "Exact GitHub repository segment of the OIDC subject, including immutable IDs when configured."
   type        = string
-  default     = "Alberto10979/savannahdevopsengineerassesment"
+  default     = "Alberto10979@90270166/savannahdevopsengineerassesment@1488751022"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -21,7 +21,7 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/development"
+          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository_subject}:ref:refs/heads/development"
         }
       }
     }]
